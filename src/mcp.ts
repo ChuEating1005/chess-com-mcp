@@ -40,7 +40,7 @@ export function createServer(env: Env): McpServer {
   const player = z
     .string()
     .regex(/^[A-Za-z0-9_-]{1,50}$/, "Letters, digits, - and _ only")
-    .default(env.CHESS_USERNAME)
+    .default(env.CHESS_USERNAME ?? "")
     .describe("chess.com username. Default: the owner of this server.");
 
   server.registerTool(

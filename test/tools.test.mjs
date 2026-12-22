@@ -119,3 +119,14 @@ test("problems come back as readable tool errors", async () => {
     assert.match(text, message);
   }
 });
+
+test("a missing CHESS_USERNAME is explained instead of calling chess.com", async () => {
+  const unset = await startWorker(() => assert.fail("no request expected"), "");
+  try {
+    const { text, isError } = await unset.call("get_stats");
+    assert.equal(isError, true);
+    assert.match(text, /CHESS_USERNAME is not set/);
+  } finally {
+    await unset.stop();
+  }
+});

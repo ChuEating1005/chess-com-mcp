@@ -1,59 +1,59 @@
-# chess.com MCP server（Cloudflare Workers）
+# chess.com MCP server (Cloudflare Workers)
 
-讓 Claude 直接讀 chess.com 的公開資料：等級分、對局列表、PGN。跑在你自己的 Cloudflare Worker 上，免費方案就夠。
+Lets Claude, or any MCP client, read public chess.com data: ratings, game lists and PGNs. It runs on your own Cloudflare Worker, and the free plan is enough.
 
-參考 [pab1it0/chess-mcp](https://github.com/pab1it0/chess-mcp)（Python，在自己電腦上執行）用 TypeScript 重寫，改成可以從網路連線的 remote MCP，回傳內容也改成精簡表格。
+This is a TypeScript rewrite inspired by [pab1it0/chess-mcp](https://github.com/pab1it0/chess-mcp), a Python server that runs on your own computer. This version is a remote MCP server (Streamable HTTP), and it answers with compact tables that take little of the model's context.
 
-## Tools（全部唯讀）
+## Tools (all read-only)
 
-| Tool | 內容 |
+| Tool | Returns |
 | --- | --- |
-| `list_games` | 對局列表，新的在前：時間、執白或執黑、雙方等級分、結果、怎麼結束的、步數、開局、accuracy。可以依月份、time class、顏色、結果篩選 |
-| `get_pgn` | 一盤或多盤的完整 PGN，用對局 id 或 chess.com 連結都可以。不指定就給最近一盤 |
-| `get_stats` | 各時間制目前和最高的等級分、勝負和紀錄、puzzle 等級分 |
-| `get_profile` | 個人檔案 |
-| `list_months` | 哪些月份有對局 |
+| `list_games` | Finished games, newest first: time, color, ratings, result, how it ended, number of moves, opening and accuracy. Filter by month, time class, color or result |
+| `get_pgn` | Full PGN of up to 10 games, by game id or chess.com link. Without a game, returns the latest one. `clocks: false` removes the clock times |
+| `get_stats` | Current and best rating with the win/loss/draw record for each time control, plus puzzle ratings |
+| `get_profile` | Public profile |
+| `list_months` | The months in which a player has games |
 
-不寫 `username` 時，預設是 `wrangler.jsonc` 裡的 `CHESS_USERNAME`。沒有指定月份時，會找最近 3 個有對局的月份。
+`username` defaults to `CHESS_USERNAME`. Without a year and month, the tools look through the 3 most recent months with games.
 
-## 設定
+## Deploy
 
-`wrangler.jsonc` 的 `vars`：
-
-- `CHESS_USERNAME`：你的 chess.com 帳號。它也會放在送給 chess.com 的 `User-Agent` 裡，因為 [chess.com 要求 API 使用者附上聯絡資訊](https://www.chess.com/news/view/breaking-change-user-agent-contact-info-required)，沒有就回 403。
-- `TIMEZONE`：回傳時間用的時區。
-
-## 部署
-
-**從 GitHub 部署（之後每次 push 到 `main` 會自動更新）**
-
-1. 打開 Cloudflare 的 [Workers & Pages](https://dash.cloudflare.com/?to=/:account/workers-and-pages)，選 **Create application** → **GitHub**。
-2. 選這個 repo，專案名稱維持 `chess-com-mcp`，其他用預設值，按 **Save and Deploy**。
-
-**或從自己的電腦部署**
+You need Node.js 22 or later and a Cloudflare account.
 
 ```bash
+git clone https://github.com/ChuEating1005/chess-com-mcp.git
+cd chess-com-mcp
 npm install
 npx wrangler login
-npx wrangler deploy
+npx wrangler deploy --var CHESS_USERNAME:<your chess.com username>
 ```
 
-## 加到 Claude
+This prints your URL, such as `https://chess-com-mcp.<your-subdomain>.workers.dev`. Later deployments keep `CHESS_USERNAME`, so `npx wrangler deploy` is enough. You can also change it in the Cloudflare dashboard, under the Worker's **Settings > Variables and Secrets**.
 
-在 [Connectors](https://claude.ai/customize/connectors) 新增 custom connector，網址填 `https://chess-com-mcp.<你的子網域>.workers.dev/mcp`（要包含 `/mcp`），不需要登入。
+| Variable | Where | Purpose |
+| --- | --- | --- |
+| `CHESS_USERNAME` | Cloudflare dashboard or `--var` | Default player. Also sent to chess.com in the `User-Agent` header, because [their API requires contact information](https://www.chess.com/news/view/breaking-change-user-agent-contact-info-required) |
+| `TIMEZONE` | `wrangler.jsonc` | IANA time zone for the dates in the answers |
 
-## 安全
+To deploy on every push, connect your copy of the repository under the Worker's **Settings > Builds**.
 
-這個 server 沒有登入機制，知道網址的人都可以用。它只能讀 chess.com 本來就公開的資料，也不存任何東西；最壞的情況是有人用掉你的 Workers 每日免費額度。
+## Connect Claude
 
-## 開發
+In [Connectors](https://claude.ai/customize/connectors), add a custom connector with the URL `https://chess-com-mcp.<your-subdomain>.workers.dev/mcp` (include `/mcp`). No sign-in is needed.
+
+## Security
+
+The server has no sign-in, so anyone who knows its URL can use it. It only reads data that chess.com already publishes, and it stores nothing. The worst case is that someone uses up your daily free Workers requests.
+
+## Development
 
 ```bash
+echo 'CHESS_USERNAME="<your chess.com username>"' > .dev.vars
 npm run dev         # http://localhost:8787/mcp
 npm run typecheck
-npm test            # 用模擬的 chess.com 回應測試，不需要網路
+npm test            # uses simulated chess.com responses, no network needed
 ```
 
-## 授權
+## License
 
-[MIT](LICENSE)，保留原專案的著作權聲明。
+[MIT](LICENSE). Includes the copyright notice of the original project.

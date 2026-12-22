@@ -1,8 +1,8 @@
 /** Client for the chess.com Published-Data API (public, read-only, no API key). */
 
 export interface Env {
-  /** Default player, and the contact name sent to chess.com in the User-Agent header. */
-  CHESS_USERNAME: string;
+  /** Default player, and the contact name sent to chess.com in the User-Agent header. Set in the Cloudflare dashboard. */
+  CHESS_USERNAME?: string;
   /** IANA time zone for dates in the answers, e.g. "Asia/Taipei". */
   TIMEZONE: string;
 }
@@ -39,6 +39,9 @@ const BASE = "https://api.chess.com/pub";
 const MAX_MONTHS = 3;
 
 export async function api<T>(env: Env, path: string): Promise<T> {
+  if (!env.CHESS_USERNAME) {
+    throw new Error("CHESS_USERNAME is not set on this server. Add it in the Cloudflare dashboard, under the Worker's Settings > Variables and Secrets.");
+  }
   const response = await fetch(`${BASE}/${path}`, {
     headers: {
       Accept: "application/json",
@@ -53,7 +56,7 @@ export async function api<T>(env: Env, path: string): Promise<T> {
     case 404:
       throw new Error(`chess.com has no data for "${path}". Check the username and month.`);
     case 403:
-      throw new Error("chess.com refused the request (403). It may be blocking this server's network, or CHESS_USERNAME is not set.");
+      throw new Error("chess.com refused the request (403). It may be blocking this server's network.");
     case 429:
       throw new Error("chess.com rate limit reached (429). Wait a minute and try again.");
     default:
