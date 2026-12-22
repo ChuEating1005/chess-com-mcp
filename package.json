@@ -1,0 +1,24 @@
+{
+  "name": "chess-com-mcp",
+  "version": "1.0.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "typecheck": "tsc --noEmit",
+    "test": "wrangler deploy --dry-run --outdir dist && node --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/server": "2.4.0",
+    "agents": "0.37.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261217.1",
+    "miniflare": "^5.20261217.1",
+    "typescript": "^7.1.2",
+    "wrangler": "^4.176.2"
+  }
+}

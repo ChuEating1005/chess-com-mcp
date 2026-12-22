@@ -1,0 +1,16 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "chess-com-mcp",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-14",
+  // Needed by the MCP SDK.
+  "compatibility_flags": ["nodejs_compat"],
+  "vars": {
+    // Your chess.com username. It is the default player for every tool, and is sent to chess.com
+    // in the User-Agent header, because their API rejects clients without contact information.
+    "CHESS_USERNAME": "itingchu",
+    // IANA time zone used for the dates in the answers.
+    "TIMEZONE": "Asia/Taipei"
+  },
+  "observability": { "enabled": true }
+}
